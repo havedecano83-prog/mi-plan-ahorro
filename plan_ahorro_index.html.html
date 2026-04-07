@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan de Ahorro Programado - Versión Final</title>
+    <style>
+        :root {
+            --primary-orange: #FF9800;
+            --success-green: #2e7d32;
+            --dark-gray: #333;
+            --border-color: #ccc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h1 { margin: 0; color: var(--dark-gray); }
+        .meta-text { font-size: 1.8rem; font-weight: bold; color: var(--success-green); }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            background: #fff8f0;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #ffe0b2;
+        }
+
+        .stat-card { text-align: center; }
+        .stat-card span { display: block; font-size: 0.75rem; color: #777; font-weight: bold; }
+        .stat-card strong { font-size: 1.2rem; color: var(--dark-gray); }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+
+        .btn:active { transform: scale(0.95); }
+        .btn-save { background: #4CAF50; color: white; box-shadow: 0 4px #2e7d32; }
+        .btn-save:hover { background: #45a049; }
+        .btn-reset { background: #f44336; color: white; font-size: 0.8rem; }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 4px;
+        }
+
+        .cell {
+            border: 1px solid var(--border-color);
+            padding: 12px 2px;
+            text-align: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+            background: white;
+            position: relative;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .cell.active {
+            background-color: var(--primary-orange) !important;
+            color: white;
+            border-color: #e68a00;
+        }
+
+        .label-tag {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            font-size: 0.65rem;
+            background: rgba(0,0,0,0.3);
+            color: white;
+            padding: 0 3px;
+            border-radius: 3px;
+            line-height: 1;
+        }
+
+        @media (max-width: 768px) {
+            .grid-container { grid-template-columns: repeat(5, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Plan de Ahorro Programado</h1>
+        <div class="meta-text">Meta: 10.000.000 ₲</div>
+    </div>
+
+    <div class="dashboard">
+        <div class="stat-card"><span>Total Ahorrado</span><strong id="total-ahorro">0</strong></div>
+        <div class="stat-card"><span>Faltante</span><strong id="total-faltante">10.000.000</strong></div>
+        <div class="stat-card"><span>Carmen (C)</span><strong id="count-c">0</strong></div>
+        <div class="stat-card"><span>Hugo (H)</span><strong id="count-h">0</strong></div>
+        <div class="stat-card"><span>Kimberly (K)</span><strong id="count-k">0</strong></div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-save" onclick="saveData()">💾 GUARDAR PROGRESO</button>
+    </div>
+
+    <div class="grid-container" id="grid"></div>
+
+    <div style="text-align: center; margin-top: 40px;">
+        <button class="btn btn-reset" onclick="resetPlan()">Reiniciar Plan</button>
+    </div>
+</div>
+
+<script>
+    const meta = 10000000;
+    const grid = document.getElementById('grid');
+    const montosBase = [5000, 10000, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 100000];
+    const filas = 30;
+
+    // Estado local de la aplicación
+    let datosAhorro = JSON.parse(localStorage.getItem('ahorro_10m_data')) || {};
+
+    function saveData() {
+        localStorage.setItem('ahorro_10m_data', JSON.stringify(datosAhorro));
+        alert("¡Guardado al 100% exitosamente!");
+    }
+
+    function updateStats() {
+        let total = 0, c = 0, h = 0, k = 0;
+        Object.values(datosAhorro).forEach(item => {
+            total += item.valor;
+            if(item.label === 'C') c++;
+            if(item.label === 'H') h++;
+            if(item.label === 'K') k++;
+        });
+        document.getElementById('total-ahorro').innerText = total.toLocaleString('es-PY') + " ₲";
+        document.getElementById('total-faltante').innerText = (meta - total).toLocaleString('es-PY') + " ₲";
+        document.getElementById('count-c').innerText = c;
+        document.getElementById('count-h').innerText = h;
+        document.getElementById('count-k').innerText = k;
+    }
+
+    function createGrid() {
+        grid.innerHTML = '';
+        for (let r = 0; r < filas; r++) {
+            montosBase.forEach((monto, col) => {
+                const id = `c-${r}-${col}`;
+                const div = document.createElement('div');
+                div.className = 'cell' + (datosAhorro[id] ? ' active' : '');
+                div.id = id;
+                div.innerText = monto.toLocaleString('es-PY');
+
+                if(datosAhorro[id]) {
+                    const span = document.createElement('span');
+                    span.className = 'label-tag';
+                    span.innerText = datosAhorro[id].label;
+                    div.appendChild(span);
+                }
+
+                div.onclick = function() {
+                    if(this.classList.contains('active')) {
+                        if(confirm("¿Quitar este ahorro?")) {
+                            delete datosAhorro[id];
+                            this.classList.remove('active');
+                            this.querySelector('.label-tag')?.remove();
+                            updateStats();
+                        }
+                    } else {
+                        const persona = prompt("¿Quién ahorra? (C: Carmen / H: Hugo / K: Kimberly)").toUpperCase();
+                        if(['C', 'H', 'K'].includes(persona)) {
+                            datosAhorro[id] = { valor: monto, label: persona };
+                            this.classList.add('active');
+                            const span = document.createElement('span');
+                            span.className = 'label-tag';
+                            span.innerText = persona;
+                            this.appendChild(span);
+                            updateStats();
+                        } else {
+                            alert("Opción no válida. Usa C, H o K.");
+                        }
+                    }
+                };
+                grid.appendChild(div);
+            });
+        }
+        updateStats();
+    }
+
+    function resetPlan() {
+        if(confirm("¿Borrar TODO?")) {
+            datosAhorro = {};
+            localStorage.removeItem('ahorro_10m_data');
+            createGrid();
+        }
+    }
+
+    createGrid();
+</script>
+
+</body>
+</html>
